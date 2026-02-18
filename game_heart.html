@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>❤️ Raza - Catch My Heart Game 💕</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            height: 100vh;
+            background: linear-gradient(-45deg, #ff6b9d, #c44569, #f18f01, #ff9f43);
+            background-size: 400% 400%;
+            animation: gradientShift 8s ease infinite;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        canvas { 
+            display: block; 
+            cursor: none;
+            background: rgba(0,0,0,0.1);
+        }
+
+        .ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+            z-index: 100;
+        }
+
+        .heart-cursor {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #ff4757;
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            pointer-events: none;
+            z-index: 50;
+            animation: heartbeat 0.6s infinite;
+            left: 0;
+            top: 0;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+
+        .proposal-popup {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 200;
+            color: white;
+        }
+
+        .proposal-content {
+            background: linear-gradient(135deg, #ff9a9e, #fecfef);
+            padding: 50px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 600px;
+            box-shadow: 0 30px 60px rgba(255,107,157,0.4);
+            animation: popupHeartBeat 1s ease-out;
+        }
+
+        @keyframes popupHeartBeat {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .proposal-title {
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #ff4757;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px #ff4757; }
+            to { text-shadow: 0 0 40px #ff6b9d; }
+        }
+
+        .restart-btn {
+            background: linear-gradient(45deg, #ff6b9d, #c44569);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5em;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: all 0.3s;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255,107,157,0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="ui">
+        <div>💖 Hearts: <span id="score">0</span>/10</div>
+        <div>Catch the heart only!💕</div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+    <div class="heart-cursor" id="cursor"></div>
+
+    <div class="proposal-popup" id="proposalPopup">
+        <div class="proposal-content">
+            <h1 class="proposal-title">Raza 💖 Meri Jaan</h1>
+            <p style="font-size: 1.4em; line-height: 1.6; color: #2d1b69;">
+                Har dhadkan mein tera naam... 🌹<br>
+                Tu meri duniya ka rang hai... 🎨<br>
+                I Love You Raza! ❤️❤️❤️<br>
+                Har pal tujhse pyar karta hun... 💑<br>
+                <strong>💍 Will you be my Valentine ? 💍</strong>
+            </p>
+            <button class="restart-btn" onclick="restartGame()">Try again to play! 💕</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const cursor = document.getElementById('cursor');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let score = 0;
+        let hearts = [];
+        let angryFaces = [];
+        let gameRunning = true;
+        let gameOver = false;
+        let mouse = { x: 0, y: 0 };
+
+        canvas.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            cursor.style.left = (mouse.x - 20) + 'px';
+            cursor.style.top = (mouse.y - 20) + 'px';
+        });
+
+        // PERFECT HEART SHAPE - Fixed and Beautiful!
+        function drawHeart(x, y, size, color = '#ff4757') {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = color;
+            ctx.strokeStyle = '#ff6b9d';
+            ctx.lineWidth = 3;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 10;
+            
+            ctx.beginPath();
+            ctx.moveTo(0, size * -0.7);
+            ctx.bezierCurveTo(size * -0.8, size * -0.8, size * -1.2, size * -0.3, 0, size * 0.6);
+            ctx.bezierCurveTo(size * 1.2, size * -0.3, size * 0.8, size * -0.8, 0, size * -0.7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+
+        // ANGRY FACE
+        function drawAngryFace(x, y, size) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = '#ff4444';
+            ctx.strokeStyle = '#cc0000';
+            ctx.lineWidth = 4;
+            ctx.shadowColor = '#ff4444';
+            ctx.shadowBlur = 15;
+            
+            // Face
+            ctx.beginPath();
+            ctx.arc(0, 0, size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Angry Eyes
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(-size * 0.3, -size * 0.2, size * 0.2, 0, Math.PI * 2);
+            ctx.arc(size * 0.3, -size * 0.2, size * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(-size * 0.3, -size * 0.2, size * 0.08, 0, Math.PI * 2);
+            ctx.arc(size * 0.3, -size * 0.2, size * 0.08, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Angry Mouth
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, size * 0.1, size * 0.35, 0, Math.PI);
+            ctx.stroke();
+            
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+
+        class Heart {
+            constructor() {
+                this.x = Math.random() * (canvas.width - 100) + 50;
+                this.y = -50;
+                this.size = Math.random() * 25 + 20;
+                this.speedY = Math.random() * 1.5 + 0.8;
+                this.speedX = (Math.random() - 0.5) * 0.8;
+                this.rotation = 0;
+                this.rotationSpeed = 0.015 + Math.random() * 0.01;
+                this.type = 'heart';
+            }
+
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                this.rotation += this.rotationSpeed;
+                
+                if (this.x < this.size) this.x = this.size;
+                if (this.x > canvas.width - this.size) this.x = canvas.width - this.size;
+                
+                if (this.y > canvas.height + 50) {
+                    this.y = -50;
+                    this.x = Math.random() * (canvas.width - 100) + 50;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                drawHeart(0, 0, this.size);
+                ctx.restore();
+            }
+        }
+
+        class AngryFace {
+            constructor() {
+                this.x = Math.random() * (canvas.width - 100) + 50;
+                this.y = -80;
+                this.size = 35;
+                this.speedY = Math.random() * 1.8 + 1.2;
+                this.speedX = (Math.random() - 0.5) * 1.2;
+                this.rotation = 0;
+                this.rotationSpeed = 0.01;
+                this.type = 'angry';
+            }
+
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                this.rotation += this.rotationSpeed;
+                
+                if (this.x < this.size) this.x = this.size;
+                if (this.x > canvas.width - this.size) this.x = canvas.width - this.size;
+                
+                if (this.y > canvas.height + 50) {
+                    this.y = -80;
+                    this.x = Math.random() * (canvas.width - 100) + 50;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                drawAngryFace(0, 0, this.size);
+                ctx.restore();
+            }
+        }
+
+        function checkCollision(obj) {
+            const dx = mouse.x - obj.x;
+            const dy = mouse.y - obj.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            return distance < obj.size * 0.7;
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (gameRunning && !gameOver) {
+                // Spawn hearts (max 8 hearts)
+                if (hearts.length < 8 && Math.random() < 0.12) {
+                    hearts.push(new Heart());
+                }
+
+                // Spawn angry faces (max 3 angry faces)
+                if (angryFaces.length < 3 && Math.random() < 0.08) {
+                    angryFaces.push(new AngryFace());
+                }
+
+                // Update hearts
+                for (let i = hearts.length - 1; i >= 0; i--) {
+                    hearts[i].update();
+                    hearts[i].draw();
+
+                    if (checkCollision(hearts[i])) {
+                        score++;
+                        scoreEl.textContent = score;
+                        hearts.splice(i, 1);
+                        
+                        if (score >= 10) {
+                            gameRunning = false;
+                            setTimeout(() => {
+                                document.getElementById('proposalPopup').style.display = 'flex';
+                            }, 500);
+                        }
+                        break;
+                    }
+                }
+
+                // Update angry faces
+                for (let i = angryFaces.length - 1; i >= 0; i--) {
+                    angryFaces[i].update();
+                    angryFaces[i].draw();
+
+                    if (checkCollision(angryFaces[i])) {
+                        gameOver = true;
+                        gameRunning = false;
+                        alert('😠 GAME OVER! You are failed! i am not yours ');
+                        setTimeout(() => {
+                            restartGame();
+                        }, 1500);
+                        break;
+                    }
+                }
+            }
+
+            // Debug cursor
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.arc(mouse.x, mouse.y, 25, 0, Math.PI * 2);
+            ctx.fill();
+
+            requestAnimationFrame(animate);
+        }
+
+        function restartGame() {
+            score = 0;
+            hearts = [];
+            angryFaces = [];
+            gameRunning = true;
+            gameOver = false;
+            scoreEl.textContent = '0';
+            document.getElementById('proposalPopup').style.display = 'none';
+        }
+
+        animate();
+    </script>
+</body>
+</html>
